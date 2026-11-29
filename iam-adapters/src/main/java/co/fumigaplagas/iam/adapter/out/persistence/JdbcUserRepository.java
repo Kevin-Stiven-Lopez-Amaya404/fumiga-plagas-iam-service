@@ -40,6 +40,11 @@ public class JdbcUserRepository implements UserRepository, UserAdministration {
     }
 
     @Override
+    public List<UUID> sitesOf(UUID userId) {
+        return jdbc.queryForList("SELECT site_id FROM iam.user_site_access WHERE user_id = ?", UUID.class, userId);
+    }
+
+    @Override
     public List<UserRecord> findAll() {
         Map<UUID, List<UUID>> sites = new HashMap<>();
         jdbc.query("SELECT user_id, site_id FROM iam.user_site_access", rs -> {
