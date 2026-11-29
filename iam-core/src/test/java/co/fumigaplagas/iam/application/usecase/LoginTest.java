@@ -19,7 +19,7 @@ class LoginTest {
 
     private static User user(UserStatus status) {
         return new User(UUID.randomUUID(), EMAIL, "hash:clave", "Roberto Mendoza",
-                Role.TECHNICIAN, status, null, UUID.randomUUID());
+                Role.TECHNICIAN, status, null, UUID.randomUUID(), false);
     }
 
     private static Login loginWith(User stored) {
@@ -72,6 +72,6 @@ class LoginTest {
     @Test
     void usuarioClienteSinClienteEsInvalido() {
         assertThrows(IllegalArgumentException.class, () -> new User(UUID.randomUUID(), "c@x.co", "h", "C",
-                Role.CUSTOMER, UserStatus.ACTIVE, null, null));
+                Role.CUSTOMER, UserStatus.ACTIVE, null, null, false));
     }
 }

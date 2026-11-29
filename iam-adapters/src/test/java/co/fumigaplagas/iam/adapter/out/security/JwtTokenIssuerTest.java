@@ -21,7 +21,7 @@ class JwtTokenIssuerTest {
     void elTokenDeUnClienteLlevaRolYCustomerId() {
         UUID customer = UUID.randomUUID();
         User u = new User(UUID.randomUUID(), "c@x.co", "h", "Carlos Mendoza", Role.CUSTOMER,
-                UserStatus.ACTIVE, customer, null);
+                UserStatus.ACTIVE, customer, null, false);
         var token = new JwtTokenIssuer(SECRET, Duration.ofHours(8), Clock.systemUTC()).issue(u);
 
         var claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))

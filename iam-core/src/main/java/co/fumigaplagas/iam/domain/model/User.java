@@ -11,7 +11,8 @@ public record User(
         Role role,
         UserStatus status,
         UUID customerId,
-        UUID technicianId) {
+        UUID technicianId,
+        boolean mustChangePassword) {
 
     public User {
         if (role == Role.CUSTOMER && customerId == null) {

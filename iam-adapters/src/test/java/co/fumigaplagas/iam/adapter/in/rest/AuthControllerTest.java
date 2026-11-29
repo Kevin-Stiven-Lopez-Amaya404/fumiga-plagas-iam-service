@@ -24,13 +24,14 @@ class AuthControllerTest {
 
     @Test
     void loginCorrectoDevuelveTokenYRol() throws Exception {
-        mvc((e, p) -> new LoginResult("jwt", 28800, Role.ADMIN, "Juan Ramirez"))
+        mvc((e, p) -> new LoginResult("jwt", 28800, Role.ADMIN, "Juan Ramirez", true))
                 .perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"email\":\"juan.ramirez@fumigaplagas.co\",\"password\":\"x\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.accessToken").value("jwt"))
                 .andExpect(jsonPath("$.tokenType").value("Bearer"))
-                .andExpect(jsonPath("$.role").value("ADMIN"));
+                .andExpect(jsonPath("$.role").value("ADMIN"))
+                .andExpect(jsonPath("$.mustChangePassword").value(true));
     }
 
     @Test

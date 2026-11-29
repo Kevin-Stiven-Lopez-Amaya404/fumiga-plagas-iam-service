@@ -7,7 +7,8 @@ public interface LoginUseCase {
 
     LoginResult login(String email, String password);
 
-    record LoginResult(String accessToken, long expiresInSeconds, Role role, String fullName) {}
+    /** mustChangePassword: entro con una clave temporal y debe cambiarla antes de seguir (ADR-006). */
+    record LoginResult(String accessToken, long expiresInSeconds, Role role, String fullName, boolean mustChangePassword) {}
 
     /** Mismo error para correo inexistente, clave errada o usuario inactivo: no revela que cuentas existen. */
     final class InvalidCredentialsException extends RuntimeException {

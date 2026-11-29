@@ -28,6 +28,7 @@ public final class Login implements LoginUseCase {
                 .filter(u -> hasher.matches(password, u.passwordHash()))
                 .orElseThrow(InvalidCredentialsException::new);
         TokenIssuer.IssuedToken token = tokens.issue(user);
-        return new LoginResult(token.value(), token.expiresInSeconds(), user.role(), user.fullName());
+        users.recordLogin(user.id());
+        return new LoginResult(token.value(), token.expiresInSeconds(), user.role(), user.fullName(), user.mustChangePassword());
     }
 }
