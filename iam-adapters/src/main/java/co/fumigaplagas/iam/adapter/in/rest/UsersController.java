@@ -12,7 +12,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -49,7 +48,10 @@ public class UsersController {
     public record CreateRequest(@NotBlank String email, @NotBlank String fullName, @NotNull Role role, UUID customerId,
                                 UUID technicianId, List<UUID> siteIds) {}
 
-    public record CreatedResponse(UserView user, String temporaryPassword) {}
+    /** Sin correo: temporaryPassword. Con correo: emailedTo y link (por si el correo no llega). */
+    public record CreatedResponse(UserView user, String temporaryPassword, String emailedTo, String link) {}
+
+    public record ResetResponse(String temporaryPassword, String emailedTo, String link) {}
 
     public record SitesRequest(@NotNull List<UUID> siteIds) {}
 
@@ -63,7 +65,8 @@ public class UsersController {
     @PostMapping("/api/v1/users")
     public ResponseEntity<CreatedResponse> create(@Valid @RequestBody CreateRequest r) {
         var created = tx.execute(s -> users.create(new CreateCommand(r.email(), r.fullName(), r.role(), r.customerId(), r.technicianId(), r.siteIds())));
-        return ResponseEntity.status(HttpStatus.CREATED).body(new CreatedResponse(UserView.of(created.user()), created.temporaryPassword()));
+        return ResponseEntity.status(HttpStatus.CREATED).body(new CreatedResponse(UserView.of(created.user()), created.temporaryPassword(),
+                created.emailedTo(), created.link()));
     }
 
     @PostMapping("/api/v1/users/{id}/activate")
@@ -79,8 +82,9 @@ public class UsersController {
     }
 
     @PostMapping("/api/v1/users/{id}/reset-password")
-    public Map<String, String> resetPassword(@PathVariable UUID id) {
-        return Map.of("temporaryPassword", tx.execute(s -> users.resetPassword(id)));
+    public ResetResponse resetPassword(@PathVariable UUID id) {
+        var r = tx.execute(s -> users.resetPassword(id));
+        return new ResetResponse(r.temporaryPassword(), r.emailedTo(), r.link());
     }
 
     @PutMapping("/api/v1/users/{id}/sites")

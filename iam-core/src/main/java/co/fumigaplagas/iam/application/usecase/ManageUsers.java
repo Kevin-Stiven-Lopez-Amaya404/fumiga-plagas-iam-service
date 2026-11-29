@@ -25,17 +25,27 @@ public class ManageUsers {
     private final UserAdministration users;
     private final PasswordHasher hasher;
     private final Supplier<String> temporaryPasswords;
+    /** null = sin correo (ADR-006, clave temporal); con correo = invitacion por enlace (RN-IAM-04). */
+    private final AccountLinks links;
 
     public ManageUsers(UserAdministration users, PasswordHasher hasher, Supplier<String> temporaryPasswords) {
+        this(users, hasher, temporaryPasswords, null);
+    }
+
+    public ManageUsers(UserAdministration users, PasswordHasher hasher, Supplier<String> temporaryPasswords, AccountLinks links) {
         this.users = users;
         this.hasher = hasher;
         this.temporaryPasswords = temporaryPasswords;
+        this.links = links;
     }
 
     public record CreateCommand(String email, String fullName, Role role, UUID customerId, UUID technicianId, List<UUID> siteIds) {}
 
-    /** temporaryPassword solo se devuelve aqui: no se guarda en claro en ningun lado. */
-    public record WithPassword(UserRecord user, String temporaryPassword) {}
+    /**
+     * Sin correo: temporaryPassword (se ve una sola vez, no se guarda en claro). Con correo: emailedTo y link
+     * (el enlace se muestra al admin por si el correo no llega).
+     */
+    public record WithPassword(UserRecord user, String temporaryPassword, String emailedTo, String link) {}
 
     public List<UserRecord> list() {
         return users.findAll();
@@ -54,11 +64,19 @@ public class ManageUsers {
         }
         if (users.existsByEmail(email)) throw IamException.conflict("IAM_EMAIL_TAKEN", "Ya existe un usuario con el correo " + email);
         List<UUID> sites = c.role() == Role.CUSTOMER && c.siteIds() != null ? List.copyOf(c.siteIds()) : List.of();
+        UUID customer = c.role() == Role.CUSTOMER ? c.customerId() : null;
+        UUID technician = c.role() == Role.TECHNICIAN ? c.technicianId() : null;
+        if (links != null) {
+            // RN-IAM-04: invitado sin clave; la crea el mismo usuario con el enlace del correo
+            User invited = new User(UUID.randomUUID(), email, null, c.fullName().trim(), c.role(), UserStatus.INVITED, customer, technician, false);
+            users.insert(invited, sites);
+            return new WithPassword(new UserRecord(invited, sites, null), null, email, links.invite(invited));
+        }
         String temporary = temporaryPasswords.get();
         User user = new User(UUID.randomUUID(), email, hasher.hash(temporary), c.fullName().trim(), c.role(), UserStatus.ACTIVE,
-                c.role() == Role.CUSTOMER ? c.customerId() : null, c.role() == Role.TECHNICIAN ? c.technicianId() : null, true);
+                customer, technician, true);
         users.insert(user, sites);
-        return new WithPassword(new UserRecord(user, sites, null), temporary);
+        return new WithPassword(new UserRecord(user, sites, null), temporary, null, null);
     }
 
     /** Un administrador no se puede desactivar a si mismo (se quedaria sin acceso). */
@@ -68,11 +86,18 @@ public class ManageUsers {
         users.updateStatus(u.id(), active ? UserStatus.ACTIVE : UserStatus.INACTIVE);
     }
 
-    public String resetPassword(UUID id) {
+    /** Sin correo: nueva clave temporal. Con correo: reenvia la invitacion (si aun no la activa) o un enlace para restablecer. */
+    public WithPassword resetPassword(UUID id) {
         User u = get(id);
+        UserRecord rec = new UserRecord(u, List.of(), null);
+        if (links != null) {
+            if (u.status() == UserStatus.INVITED) return new WithPassword(rec, null, u.email(), links.invite(u));
+            links.requestReset(u.email());
+            return new WithPassword(rec, null, u.email(), null);
+        }
         String temporary = temporaryPasswords.get();
         users.updatePassword(u.id(), hasher.hash(temporary), true);
-        return temporary;
+        return new WithPassword(rec, temporary, null, null);
     }
 
     public void setSites(UUID id, List<UUID> siteIds) {

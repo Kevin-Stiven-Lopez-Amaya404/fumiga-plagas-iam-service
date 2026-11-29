@@ -5,6 +5,12 @@ spring:
     url: ${FUMIGA_DB_URL:jdbc:postgresql://localhost:5432/fumiga}
     username: ${FUMIGA_DB_USER:fumiga}
     password: ${FUMIGA_DB_PASSWORD}
+  rabbitmq:
+    host: ${FUMIGA_RABBIT_HOST:localhost}
+    port: ${FUMIGA_RABBIT_PORT:5672}
+    username: ${FUMIGA_RABBIT_USER:fumiga}
+    password: ${FUMIGA_RABBIT_PASSWORD}
+    publisher-confirm-type: simple   # OutboxRelay espera la confirmacion del broker
   jackson:
     time-zone: America/Bogota
 
@@ -16,6 +22,12 @@ fumiga:
     # Sin valor por defecto a proposito: la app no arranca sin secreto (RNF-03).
     secret: ${FUMIGA_JWT_SECRET}
     ttl: ${FUMIGA_JWT_TTL:PT8H}
+  # RN-IAM-04: invitaciones y recuperacion de clave por correo (los envia notifications-service). false = clave temporal (ADR-006)
+  mail:
+    enabled: ${FUMIGA_MAIL_ENABLED:true}
+  public-web-url: ${FUMIGA_PUBLIC_WEB_URL:http://localhost:5173}
+  events:
+    outbox-schema: iam
   cors:
     allowed-origins: ${FUMIGA_CORS_ALLOWED_ORIGINS:}
 
