@@ -1,0 +1,26 @@
+spring:
+  application:
+    name: iam-service
+  datasource:
+    url: ${FUMIGA_DB_URL:jdbc:postgresql://localhost:5432/fumiga}
+    username: ${FUMIGA_DB_USER:fumiga}
+    password: ${FUMIGA_DB_PASSWORD}
+  jackson:
+    time-zone: America/Bogota
+
+server:
+  port: ${FUMIGA_IAM_PORT:8091}
+
+fumiga:
+  jwt:
+    # Sin valor por defecto a proposito: la app no arranca sin secreto (RNF-03).
+    secret: ${FUMIGA_JWT_SECRET}
+    ttl: ${FUMIGA_JWT_TTL:PT8H}
+  cors:
+    allowed-origins: ${FUMIGA_CORS_ALLOWED_ORIGINS:}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
