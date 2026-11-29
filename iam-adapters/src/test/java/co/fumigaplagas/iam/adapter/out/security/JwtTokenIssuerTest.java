@@ -22,13 +22,15 @@ class JwtTokenIssuerTest {
         UUID customer = UUID.randomUUID();
         User u = new User(UUID.randomUUID(), "c@x.co", "h", "Carlos Mendoza", Role.CUSTOMER,
                 UserStatus.ACTIVE, customer, null, false);
-        var token = new JwtTokenIssuer(SECRET, Duration.ofHours(8), Clock.systemUTC()).issue(u);
+        UUID site = UUID.randomUUID();
+        var token = new JwtTokenIssuer(SECRET, Duration.ofHours(8), Clock.systemUTC()).issue(u, java.util.List.of(site));
 
         var claims = Jwts.parser().verifyWith(Keys.hmacShaKeyFor(SECRET.getBytes(StandardCharsets.UTF_8)))
                 .build().parseSignedClaims(token.value()).getPayload();
         assertEquals("CUSTOMER", claims.get("role"));
         assertEquals(customer.toString(), claims.get("customerId"));
         assertEquals(8 * 3600, token.expiresInSeconds());
+        assertEquals(java.util.List.of(site.toString()), claims.get("sites")); // RN-IAM-02
     }
 
     @Test

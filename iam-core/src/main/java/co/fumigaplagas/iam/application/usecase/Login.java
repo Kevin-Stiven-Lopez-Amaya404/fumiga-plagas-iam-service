@@ -4,6 +4,7 @@ import co.fumigaplagas.iam.application.port.in.LoginUseCase;
 import co.fumigaplagas.iam.application.port.out.PasswordHasher;
 import co.fumigaplagas.iam.application.port.out.TokenIssuer;
 import co.fumigaplagas.iam.application.port.out.UserRepository;
+import co.fumigaplagas.iam.domain.model.Role;
 import co.fumigaplagas.iam.domain.model.User;
 import java.util.Locale;
 
@@ -27,7 +28,7 @@ public final class Login implements LoginUseCase {
                 .filter(User::canLogIn)
                 .filter(u -> hasher.matches(password, u.passwordHash()))
                 .orElseThrow(InvalidCredentialsException::new);
-        TokenIssuer.IssuedToken token = tokens.issue(user);
+        TokenIssuer.IssuedToken token = user.role() == Role.CUSTOMER ? tokens.issue(user, users.sitesOf(user.id())) : tokens.issue(user);
         users.recordLogin(user.id());
         return new LoginResult(token.value(), token.expiresInSeconds(), user.role(), user.fullName(), user.mustChangePassword());
     }
