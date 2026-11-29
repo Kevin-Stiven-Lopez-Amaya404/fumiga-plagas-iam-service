@@ -27,7 +27,8 @@ public class AuthController {
 
     public record LoginRequest(@NotBlank @Email String email, @NotBlank String password) {}
 
-    public record LoginResponse(String accessToken, String tokenType, long expiresIn, String role, String fullName) {}
+    public record LoginResponse(String accessToken, String tokenType, long expiresIn, String role, String fullName,
+                                boolean mustChangePassword) {}
 
     public record ErrorEnvelope(String code, String message, List<String> details) {}
 
@@ -35,7 +36,7 @@ public class AuthController {
     public LoginResponse login(@Valid @RequestBody LoginRequest request) {
         var result = login.login(request.email(), request.password());
         return new LoginResponse(result.accessToken(), "Bearer", result.expiresInSeconds(),
-                result.role().name(), result.fullName());
+                result.role().name(), result.fullName(), result.mustChangePassword());
     }
 
     @ExceptionHandler(InvalidCredentialsException.class)
