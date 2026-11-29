@@ -121,4 +121,14 @@ class AccountLinksTest {
         assertEquals("carlos@fp.co", reset.emailedTo());
         assertEquals("iam.password.reset-requested", types.get(types.size() - 1));
     }
+
+    @Test
+    void unInvitadoQuePideRecuperarLaClaveRecibeOtraVezLaInvitacion() {
+        User u = new User(UUID.randomUUID(), "admin@fp.co", null, "Admin", Role.ADMIN, UserStatus.INVITED, null, null, false);
+        users.put(u.id(), u);
+        links.requestReset("admin@fp.co");
+        assertEquals(List.of("iam.user.invited"), types);
+        links.complete("tok1", "AdminClave2026");
+        assertEquals(UserStatus.ACTIVE, users.get(u.id()).status());
+    }
 }

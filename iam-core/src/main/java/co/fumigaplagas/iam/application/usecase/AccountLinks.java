@@ -60,11 +60,18 @@ public class AccountLinks {
         return link;
     }
 
-    /** HU-IAM-001: siempre responde igual, exista o no el correo (no revela que cuentas existen). */
+    /**
+     * HU-IAM-001: siempre responde igual, exista o no el correo (no revela que cuentas existen). Un usuario que aun no activa
+     * su cuenta recibe de nuevo la invitacion (asi tambien arranca el primer administrador en produccion).
+     */
     public void requestReset(String email) {
         if (email == null || email.isBlank()) return;
-        Optional<User> user = byEmail.findByEmail(email.trim().toLowerCase(Locale.ROOT)).filter(u -> u.status() == UserStatus.ACTIVE);
+        Optional<User> user = byEmail.findByEmail(email.trim().toLowerCase(Locale.ROOT)).filter(u -> u.status() != UserStatus.INACTIVE);
         user.ifPresent(u -> {
+            if (u.status() == UserStatus.INVITED) {
+                invite(u);
+                return;
+            }
             String link = issue(u, Purpose.RESET, RESET_TTL, "/restablecer/");
             events.publish("iam.password.reset-requested", Map.of("email", u.email(), "fullName", u.fullName(), "link", link,
                     "expiresInMinutes", RESET_TTL.toMinutes()));
