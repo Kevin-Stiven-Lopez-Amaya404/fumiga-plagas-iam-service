@@ -79,7 +79,7 @@ class ManageUsersTest {
         manage.changePassword(id, "Temporal1x9", "NuevaClave2026");
         assertFalse(users.get(id).mustChangePassword());
 
-        String reset = manage.resetPassword(id);
+        String reset = manage.resetPassword(id).temporaryPassword();
         assertEquals("Temporal2x9", reset);
         assertTrue(users.get(id).mustChangePassword());
     }
